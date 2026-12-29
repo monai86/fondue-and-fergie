@@ -228,49 +228,6 @@
       transform: translateY(-2px);
     }
 
-    .mobile-hint {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #fff6e8;
-      border: 2px solid rgba(74, 56, 50, 0.2);
-      border-radius: 16px;
-      padding: 10px 14px;
-      font-size: 0.84rem;
-      color: var(--ink-soft);
-      margin-bottom: 14px;
-    }
-
-    .mobile-hint.show { display: flex; flex-wrap: wrap; }
-
-    .mini-copy {
-      font-family: 'Prompt', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--peach);
-      color: #fff;
-      border: 1.5px solid var(--outline);
-      border-radius: 999px;
-      padding: 5px 12px;
-      cursor: pointer;
-    }
-
-    .meta-notes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--ink-soft);
-    }
-
-    .meta-notes span {
-      background: rgba(255, 255, 255, 0.82);
-      border: 1.5px solid rgba(74, 56, 50, 0.16);
-      padding: 5px 11px;
-      border-radius: 999px;
-    }
-
     /* Interactive 3D Stage Card */
     .stage-card {
       position: relative;
@@ -556,7 +513,7 @@
         align-items: center;
       }
       .hero-sub { max-width: 560px; }
-      .cta-group, .meta-notes { justify-content: center; }
+      .cta-group { justify-content: center; }
       #three-stage { height: 350px; }
       .features-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -635,17 +592,6 @@
           <a class="btn-secondary" href="#install">
             ดูวิธีลงบน Mac
           </a>
-        </div>
-
-        <div class="mobile-hint" id="mobile-hint">
-          <span>เปิดจากมือถือหรือแท็บเล็ตอยู่ ส่งลิงก์นี้ไปเปิดบน Mac เพื่อดาวน์โหลด</span>
-          <button class="mini-copy" id="copy-link-btn">คัดลอกลิงก์</button>
-        </div>
-
-        <div class="meta-notes">
-          <span>macOS 13+ (Apple Silicon)</span>
-          <span>60 fps ตลอดเวลา</span>
-          <span>ไฟล์ 3.1 MB</span>
         </div>
       </div>
 
@@ -786,18 +732,6 @@
 
     const isMobileOrTablet = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isMobileOrTablet) {
-      document.getElementById('mobile-hint').classList.add('show');
-    }
-
-    document.getElementById('copy-link-btn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        const btn = document.getElementById('copy-link-btn');
-        btn.textContent = 'คัดลอกแล้ว';
-        setTimeout(() => (btn.textContent = 'คัดลอกลิงก์'), 1800);
-      } catch {}
-    });
 
     const container = document.getElementById('three-stage');
     const loaderEl = document.getElementById('loader');
