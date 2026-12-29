@@ -11,7 +11,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var laserModeItem: NSMenuItem!
     private var playBallItem: NSMenuItem!
     private var outlineItem: NSMenuItem!
-    private var batterySaverItem: NSMenuItem!
     private var hideFullscreenItem: NSMenuItem!
     private var launchAtLoginItem: NSMenuItem!
     private var showFondueItem: NSMenuItem!
@@ -242,11 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        // --- ประหยัดแบต & ตั้งค่าระบบ ---
-        batterySaverItem = NSMenuItem(title: "🔋 โหมดประหยัดแบต (ลด FPS ตอนนอน)", action: #selector(toggleBatterySaver), keyEquivalent: "")
-        batterySaverItem.target = self
-        menu.addItem(batterySaverItem)
-
+        // --- ตั้งค่าระบบ ---
         hideFullscreenItem = NSMenuItem(title: "🎬 ซ่อนอัตโนมัติเมื่อเปิดแอปเต็มจอ", action: #selector(toggleHideFullscreen), keyEquivalent: "")
         hideFullscreenItem.target = self
         menu.addItem(hideFullscreenItem)
@@ -437,7 +432,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showFondueItem.state = overlayController.fondue.isVisible ? .on : .off
         showFergieItem.state = overlayController.fergie.isVisible ? .on : .off
         pauseHideItem.state = overlayController.isPausedHidden ? .on : .off
-        batterySaverItem.state = overlayController.batterySaver ? .on : .off
         hideFullscreenItem.state = overlayController.hideWhenFullscreen ? .on : .off
         launchAtLoginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
 
@@ -452,11 +446,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for (acc, item) in fergieAccItems {
             item.state = (overlayController.fergie.currentAccessory == acc) ? .on : .off
         }
-    }
-
-    @objc private func toggleBatterySaver() {
-        overlayController.batterySaver.toggle()
-        syncMenuStates()
     }
 
     @objc private func toggleHideFullscreen() {

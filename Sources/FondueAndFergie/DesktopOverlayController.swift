@@ -68,9 +68,6 @@ final class DesktopOverlayController: NSObject {
     var brushMode: Bool = AppSettings.brushMode {
         didSet { AppSettings.brushMode = brushMode }
     }
-    var batterySaver: Bool = AppSettings.batterySaver {
-        didSet { AppSettings.batterySaver = batterySaver }
-    }
     var hideWhenFullscreen: Bool = AppSettings.hideWhenFullscreen {
         didSet {
             AppSettings.hideWhenFullscreen = hideWhenFullscreen
@@ -105,7 +102,6 @@ final class DesktopOverlayController: NSObject {
     private var isEffectivelyHidden = false
     private var fullscreenPollTimer: Timer?
     private var lastSaveTime: CFTimeInterval = CACurrentMediaTime()
-    private var currentTargetFPS: Int = 60
 
     private func applyVisibility() {
         let hidden = isPausedHidden || screensAsleep || sessionInactive || (hideWhenFullscreen && fullscreenAppActive)
@@ -293,27 +289,6 @@ final class DesktopOverlayController: NSObject {
         return false
     }
 
-    /// Chooses a frame rate: 60 while playing, 30 when calm, 15 when both bunnies are napping.
-    private func chooseTargetFPS(hovering: Bool) -> Int {
-        guard batterySaver else { return 60 }
-        let busy = draggedBunny != nil || hovering || laserMode || ballNode != nil || !bubbles.isEmpty || treatNode != nil || isContextMenuOpen
-        var fps: Int
-        if busy {
-            fps = 60
-        } else {
-            let visible = bunnies.filter { $0.isVisible }
-            if !visible.isEmpty && visible.allSatisfy({ $0.isResting }) {
-                fps = 15
-            } else {
-                fps = 30
-            }
-        }
-        if ProcessInfo.processInfo.isLowPowerModeEnabled {
-            fps = min(fps, 30)
-        }
-        return fps
-    }
-
     private func configurePanel() {
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -485,10 +460,7 @@ final class DesktopOverlayController: NSObject {
     private func tick() {
         guard !isEffectivelyHidden else { return }
         let now = CACurrentMediaTime()
-        // Battery saver: skip logic ticks to match the current target frame rate
-        let minInterval = 1.0 / Double(currentTargetFPS)
-        if now - lastTickTime < minInterval - 0.003 { return }
-        let dt = Float(min(0.08, max(0.001, now - lastTickTime)))
+        let dt = Float(min(0.05, max(0.001, now - lastTickTime)))
         lastTickTime = now
 
         // Autosave bunny positions every 30s
@@ -587,13 +559,6 @@ final class DesktopOverlayController: NSObject {
             petDirectionChanges = 0
             petTravelDist = 0
             petIsActive = false
-        }
-
-        // Adapt frame rate (both logic & SceneKit rendering) for battery life
-        let targetFPS = chooseTargetFPS(hovering: hoveredBunny != nil || hoveringBall || hoveringBubble || hoveringMess)
-        if targetFPS != currentTargetFPS {
-            currentTargetFPS = targetFPS
-            scnView.preferredFramesPerSecond = targetFPS
         }
 
         let isUserAwayLong = (now - lastUserInteractionTime) > 22.0 && !followCursorMode && !laserMode && treatWorldPos == nil && ballPos == nil && bubbles.isEmpty
