@@ -34,7 +34,6 @@ enum BunnyState: Equatable {
     case chaseLaser
 }
 
-@MainActor
 final class BunnyAgent {
     let kind: BunnyKind
     var rig: BunnyRig
@@ -83,14 +82,18 @@ final class BunnyAgent {
     var isVisible: Bool = true {
         didSet {
             rig.rootNode.isHidden = !isVisible
-            AppSettings.setVisible(kind, isVisible)
+            let k = kind
+            let v = isVisible
+            DispatchQueue.main.async { AppSettings.setVisible(k, v) }
         }
     }
 
     var currentAccessory: BunnyAccessory = .none {
         didSet {
             applyAccessory(currentAccessory)
-            AppSettings.setAccessory(kind, currentAccessory)
+            let k = kind
+            let a = currentAccessory
+            DispatchQueue.main.async { AppSettings.setAccessory(k, a) }
         }
     }
 

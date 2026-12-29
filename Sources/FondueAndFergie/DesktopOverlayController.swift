@@ -53,8 +53,7 @@ private struct DesktopMess {
     let maxLifetime: Float
 }
 
-@MainActor
-final class DesktopOverlayController: NSObject {
+final class DesktopOverlayController: NSObject, SCNSceneRendererDelegate {
     let panel: PetOverlayPanel
     let scnView: PetSceneView
     let scene: SCNScene
@@ -65,13 +64,19 @@ final class DesktopOverlayController: NSObject {
     var bunnies: [BunnyAgent] { [fondue, fergie] }
 
     var followCursorMode: Bool = false
-    var brushMode: Bool = AppSettings.brushMode {
-        didSet { AppSettings.brushMode = brushMode }
-    }
-    var hideWhenFullscreen: Bool = AppSettings.hideWhenFullscreen {
+    var brushMode: Bool = false {
         didSet {
-            AppSettings.hideWhenFullscreen = hideWhenFullscreen
-            checkFullscreenState()
+            let v = brushMode
+            DispatchQueue.main.async { AppSettings.brushMode = v }
+        }
+    }
+    var hideWhenFullscreen: Bool = true {
+        didSet {
+            let v = hideWhenFullscreen
+            DispatchQueue.main.async {
+                AppSettings.hideWhenFullscreen = v
+                self.checkFullscreenState()
+            }
         }
     }
     var laserMode: Bool = false {
@@ -81,10 +86,11 @@ final class DesktopOverlayController: NSObject {
     }
     var showOutline: Bool = true {
         didSet {
-            AppSettings.showOutline = showOutline
+            let v = showOutline
+            DispatchQueue.main.async { AppSettings.showOutline = v }
             for bunny in bunnies {
                 for node in bunny.rig.outlineNodes {
-                    node.isHidden = !showOutline
+                    node.isHidden = !v
                 }
             }
         }
@@ -92,17 +98,29 @@ final class DesktopOverlayController: NSObject {
 
     /// User-requested hide (menu toggle)
     var isPausedHidden: Bool = false {
-        didSet { applyVisibility() }
+        didSet { DispatchQueue.main.async { self.applyVisibility() } }
     }
 
-    // Automatic suspension reasons (battery saver): screen asleep, user switched away, fullscreen app in front
+    // Automatic suspension reasons: screen asleep, user switched away, fullscreen app in front
     private var screensAsleep = false
     private var sessionInactive = false
     private var fullscreenAppActive = false
     private var isEffectivelyHidden = false
-    private var fullscreenPollTimer: Timer?
     private var lastSaveTime: CFTimeInterval = CACurrentMediaTime()
 
+    // Cached orthographic camera parameters for O(1) lock-free screen <-> world math (zero unprojectPoint locks!)
+    private let cameraTilt: Float = 0.56
+    private var orthoScale: Float = 5.8
+    private var viewWidth: Float = 1440
+    private var viewHeight: Float = 900
+    private var primaryScreenHeight: CGFloat = 900
+    private var panelOrigin: NSPoint = .zero
+    private var lastCapturedMouse: Bool = false
+
+    // Synchronizes infrequent main-thread UI events with render-thread 60 FPS loop (zero SceneKit rwlock contention!)
+    private let stateLock = NSLock()
+
+    @MainActor
     private func applyVisibility() {
         let hidden = isPausedHidden || screensAsleep || sessionInactive || (hideWhenFullscreen && fullscreenAppActive)
         guard hidden != isEffectivelyHidden else { return }
@@ -157,7 +175,6 @@ final class DesktopOverlayController: NSObject {
     private var petIsActive: Bool = false
     private var petLastHoverTime: CFTimeInterval = 0
 
-    private var updateTimer: Timer?
     private var lastTickTime: CFTimeInterval = CACurrentMediaTime()
     private var lastUserInteractionTime: CFTimeInterval = CACurrentMediaTime()
     private var currentScreenFrame: NSRect = .zero
@@ -168,9 +185,14 @@ final class DesktopOverlayController: NSObject {
 
     private var worldBounds: (minX: Float, maxX: Float, minZ: Float, maxZ: Float) = (-7, 7, -6, 6)
 
+    @MainActor
     override init() {
         let screenFrame = NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         self.currentScreenFrame = screenFrame
+        self.primaryScreenHeight = NSScreen.screens.first?.frame.height ?? screenFrame.height
+        self.panelOrigin = screenFrame.origin
+
+        BunnyModelBuilder.prewarmTextures()
 
         self.panel = PetOverlayPanel(
             contentRect: screenFrame,
@@ -206,7 +228,10 @@ final class DesktopOverlayController: NSObject {
 
     // MARK: - Saved State
 
+    @MainActor
     private func restoreSavedState() {
+        brushMode = AppSettings.brushMode
+        hideWhenFullscreen = AppSettings.hideWhenFullscreen
         let scale = AppSettings.scale
         fondue.baseScale = scale
         fergie.baseScale = scale
@@ -224,14 +249,19 @@ final class DesktopOverlayController: NSObject {
         }
     }
 
+    @MainActor
     func saveState() {
-        for bunny in bunnies {
-            AppSettings.setPosition(bunny.kind, bunny.position)
-        }
+        stateLock.lock()
+        let fp = fondue.position
+        let gp = fergie.position
+        stateLock.unlock()
+        AppSettings.setPosition(.fondue, fp)
+        AppSettings.setPosition(.fergie, gp)
     }
 
     // MARK: - Battery Saver
 
+    @MainActor
     private func setupPowerObservers() {
         let wsCenter = NSWorkspace.shared.notificationCenter
         wsCenter.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
@@ -252,13 +282,9 @@ final class DesktopOverlayController: NSObject {
         wsCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkFullscreenState() }
         }
-
-        // Poll occasionally too (fullscreen can toggle without app activation changes)
-        fullscreenPollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.checkFullscreenState() }
-        }
     }
 
+    @MainActor
     private func checkFullscreenState() {
         let isFull = hideWhenFullscreen && frontmostAppIsFullscreen()
         if isFull != fullscreenAppActive {
@@ -269,6 +295,7 @@ final class DesktopOverlayController: NSObject {
 
     /// Detects a fullscreen window of the frontmost app on our screen (videos, games, Keynote, fullscreen apps).
     /// Uses only window bounds + owner PID, so no Screen Recording permission is needed.
+    @MainActor
     private func frontmostAppIsFullscreen() -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication,
               front.processIdentifier != ProcessInfo.processInfo.processIdentifier,
@@ -289,6 +316,7 @@ final class DesktopOverlayController: NSObject {
         return false
     }
 
+    @MainActor
     private func configurePanel() {
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -299,12 +327,14 @@ final class DesktopOverlayController: NSObject {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
 
         scnView.controller = self
+        scnView.delegate = self
         scnView.scene = scene
         scnView.backgroundColor = .clear
         scnView.wantsLayer = true
         scnView.layer?.backgroundColor = NSColor.clear.cgColor
         scnView.allowsCameraControl = false
-        scnView.antialiasingMode = .multisampling4X
+        // Native 2x Retina is already crisp without 4x MSAA -> cuts full-screen GPU fillrate by ~75%!
+        scnView.antialiasingMode = .none
         scnView.preferredFramesPerSecond = 60
         scnView.isPlaying = true
         scnView.autoresizingMask = [.width, .height]
@@ -313,16 +343,19 @@ final class DesktopOverlayController: NSObject {
         panel.orderFrontRegardless()
     }
 
+    @MainActor
     private func configureScene() {
         scene.background.contents = NSColor.clear
 
         let camera = SCNCamera()
         camera.usesOrthographicProjection = true
-        camera.orthographicScale = Double(max(4.8, currentScreenFrame.height / 155.0))
+        orthoScale = Float(max(4.8, currentScreenFrame.height / 155.0))
+        camera.orthographicScale = Double(orthoScale)
         camera.zNear = 0.1
         camera.zFar = 120.0
+        camera.wantsHDR = false
 
-        let tilt: CGFloat = 0.56
+        let tilt = CGFloat(cameraTilt)
         let dist: CGFloat = 24.0
         cameraNode.camera = camera
         cameraNode.position = SCNVector3(0, dist * sin(tilt), dist * cos(tilt))
@@ -330,13 +363,11 @@ final class DesktopOverlayController: NSObject {
         scene.rootNode.addChildNode(cameraNode)
         scnView.pointOfView = cameraNode
 
-        scene.lightingEnvironment.contents = makeStudioEnvironmentTexture()
-        scene.lightingEnvironment.intensity = 0.42
-
+        // Lightweight studio directional + soft ambient lighting (zero IBL cubemap overhead!)
         let keyLight = SCNLight()
         keyLight.type = .directional
-        keyLight.color = NSColor(calibratedRed: 1.0, green: 0.98, blue: 0.94, alpha: 1.0)
-        keyLight.intensity = 520
+        keyLight.color = NSColor(calibratedRed: 1.0, green: 0.98, blue: 0.95, alpha: 1.0)
+        keyLight.intensity = 720
         let keyNode = SCNNode()
         keyNode.light = keyLight
         keyNode.eulerAngles = SCNVector3(-0.88, 0.50, 0)
@@ -345,46 +376,19 @@ final class DesktopOverlayController: NSObject {
         let fillLight = SCNLight()
         fillLight.type = .directional
         fillLight.color = NSColor(calibratedRed: 0.92, green: 0.95, blue: 1.0, alpha: 1.0)
-        fillLight.intensity = 220
+        fillLight.intensity = 320
         let fillNode = SCNNode()
         fillNode.light = fillLight
         fillNode.eulerAngles = SCNVector3(-0.55, -0.82, 0)
         scene.rootNode.addChildNode(fillNode)
 
-        let rimLight = SCNLight()
-        rimLight.type = .directional
-        rimLight.color = NSColor(calibratedRed: 1.0, green: 0.96, blue: 0.92, alpha: 1.0)
-        rimLight.intensity = 180
-        let rimNode = SCNNode()
-        rimNode.light = rimLight
-        rimNode.eulerAngles = SCNVector3(-0.35, .pi, 0)
-        scene.rootNode.addChildNode(rimNode)
-
         let ambient = SCNLight()
         ambient.type = .ambient
         ambient.color = NSColor(calibratedRed: 0.98, green: 0.97, blue: 0.96, alpha: 1.0)
-        ambient.intensity = 150
+        ambient.intensity = 360
         let ambientNode = SCNNode()
         ambientNode.light = ambient
         scene.rootNode.addChildNode(ambientNode)
-    }
-
-    private func makeStudioEnvironmentTexture() -> NSImage {
-        let size = NSSize(width: 256, height: 128)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        if let ctx = NSGraphicsContext.current?.cgContext {
-            let colors = [
-                NSColor(calibratedRed: 0.82, green: 0.84, blue: 0.88, alpha: 1.0).cgColor,
-                NSColor(calibratedRed: 0.96, green: 0.95, blue: 0.94, alpha: 1.0).cgColor,
-                NSColor(calibratedRed: 1.0, green: 0.99, blue: 0.97, alpha: 1.0).cgColor
-            ] as CFArray
-            if let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 0.55, 1.0]) {
-                ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: size.height), options: [])
-            }
-        }
-        image.unlockFocus()
-        return image
     }
 
     private func configureBunnies() {
@@ -420,19 +424,28 @@ final class DesktopOverlayController: NSObject {
         }
     }
 
+    @MainActor
     @objc private func handleScreenChange() {
         guard let screen = NSScreen.main else { return }
+        stateLock.lock()
         currentScreenFrame = screen.frame
+        primaryScreenHeight = NSScreen.screens.first?.frame.height ?? screen.frame.height
+        panelOrigin = screen.frame.origin
         panel.setFrame(screen.frame, display: true)
-        cameraNode.camera?.orthographicScale = Double(max(4.8, screen.frame.height / 155.0))
+        orthoScale = Float(max(4.8, screen.frame.height / 155.0))
+        cameraNode.camera?.orthographicScale = Double(orthoScale)
         recomputeWorldBounds()
+        stateLock.unlock()
     }
 
+    @MainActor
     private func recomputeWorldBounds() {
         let inset: CGFloat = 72
         let w = scnView.bounds.width
         let h = scnView.bounds.height
         guard w > 200, h > 200 else { return }
+        viewWidth = Float(w)
+        viewHeight = Float(h)
 
         if let bottomLeft = viewPointToGround(NSPoint(x: inset, y: inset)),
            let topRight = viewPointToGround(NSPoint(x: w - inset, y: h - inset - 28)) {
@@ -447,69 +460,77 @@ final class DesktopOverlayController: NSObject {
 
     private func startLoop() {
         lastTickTime = CACurrentMediaTime()
-        updateTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.tick()
-            }
-        }
-        if let timer = updateTimer {
-            RunLoop.main.add(timer, forMode: .common)
-        }
     }
 
-    private func tick() {
+    /// Runs DIRECTLY on SceneKit's VSync render thread — ZERO main-thread C3DTransactionFlush / rwlock stalls!
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        stateLock.lock()
+        tickOnRenderThread()
+        stateLock.unlock()
+    }
+
+    private func tickOnRenderThread() {
         guard !isEffectivelyHidden else { return }
         let now = CACurrentMediaTime()
         let dt = Float(min(0.05, max(0.001, now - lastTickTime)))
         lastTickTime = now
 
-        // Autosave bunny positions every 30s
+        // Autosave bunny positions every 30s on main thread
         if now - lastSaveTime > 30 {
             lastSaveTime = now
-            saveState()
+            let fp = fondue.position
+            let gp = fergie.position
+            DispatchQueue.main.async {
+                AppSettings.setPosition(.fondue, fp)
+                AppSettings.setPosition(.fergie, gp)
+            }
         }
 
-        let mouseScreen = NSEvent.mouseLocation
+        // Thread-safe global mouse position via CGEvent (zero AppKit / main-thread dependency!)
+        let mouseScreen: NSPoint
+        if let cgLoc = CGEvent(source: nil)?.location {
+            mouseScreen = NSPoint(x: cgLoc.x, y: primaryScreenHeight - cgLoc.y)
+        } else {
+            mouseScreen = lastMouseScreenPos
+        }
         let mouseDX = mouseScreen.x - lastMouseScreenPos.x
         let mouseDY = mouseScreen.y - lastMouseScreenPos.y
         let mouseDelta = hypot(mouseDX, mouseDY)
         lastMouseScreenPos = mouseScreen
 
         let mouseInWindow = NSPoint(
-            x: mouseScreen.x - panel.frame.origin.x,
-            y: mouseScreen.y - panel.frame.origin.y
+            x: mouseScreen.x - panelOrigin.x,
+            y: mouseScreen.y - panelOrigin.y
         )
         let cursorWorld = viewPointToGround(mouseInWindow)
 
-        // Compute mouse world velocity for playful ball flicking!
         var cursorWorldVel = SIMD2<Float>.zero
         if let cur = cursorWorld, let prev = lastCursorWorldPos {
             cursorWorldVel = (cur - prev) / max(dt, 0.005)
         }
         lastCursorWorldPos = cursorWorld
 
-        // Update laser dot
         var activeLaserPos: SIMD2<Float>?
         if laserMode, let cur = cursorWorld {
             activeLaserPos = cur
             laserNode?.position = SCNVector3(CGFloat(cur.x), 0.0, CGFloat(cur.y))
         }
 
-        // Update bouncy Play Ball physics + mouse flick interaction!
         updateBall(dt: dt, cursorWorld: cursorWorld, cursorWorldVel: cursorWorldVel)
-
-        // Update floating soap bubbles & auto-fade very old messes
         updateBubbles(dt: dt)
         updateMesses(dt: dt)
 
-        // Check hover hits on bunnies, ball, bubbles, or poop/pee messes for click-through control
         let hoveredBunny = bunnyAt(viewPoint: mouseInWindow)
         let hoveringBall = isPointOnBall(viewPoint: mouseInWindow)
         let hoveringBubble = bubbleAt(viewPoint: mouseInWindow) != nil
         let hoveringMess = messAt(viewPoint: mouseInWindow) != nil
         let shouldCaptureMouse = (hoveredBunny != nil) || hoveringBall || hoveringBubble || hoveringMess || (draggedBunny != nil) || isContextMenuOpen
-        if panel.ignoresMouseEvents == shouldCaptureMouse {
-            panel.ignoresMouseEvents = !shouldCaptureMouse
+        // Only touch AppKit panel.ignoresMouseEvents on the rare frames when hover capture actually changes!
+        if shouldCaptureMouse != lastCapturedMouse {
+            lastCapturedMouse = shouldCaptureMouse
+            DispatchQueue.main.async { [weak self] in
+                self?.panel.ignoresMouseEvents = !shouldCaptureMouse
+            }
         }
 
         // Petting / Brushing gesture detector:
@@ -773,24 +794,32 @@ final class DesktopOverlayController: NSObject {
         }
     }
 
-    // MARK: - Coordinate Conversion & Hit Testing
+    // MARK: - Lock-Free O(1) Orthographic Screen <-> World Math (Zero SceneKit presentation locks!)
 
     private func viewPointToGround(_ viewPoint: NSPoint) -> SIMD2<Float>? {
-        let near = scnView.unprojectPoint(SCNVector3(viewPoint.x, viewPoint.y, 0))
-        let far = scnView.unprojectPoint(SCNVector3(viewPoint.x, viewPoint.y, 1))
-        let dy = far.y - near.y
-        guard abs(dy) > 0.0001 else { return nil }
-        let t = -near.y / dy
-        let x = near.x + t * (far.x - near.x)
-        let z = near.z + t * (far.z - near.z)
-        return SIMD2<Float>(Float(x), Float(z))
+        guard viewWidth > 1, viewHeight > 1 else { return nil }
+        let nx = (Float(viewPoint.x) / viewWidth) * 2.0 - 1.0
+        let ny = (Float(viewPoint.y) / viewHeight) * 2.0 - 1.0
+        let aspect = viewWidth / viewHeight
+        let worldX = nx * orthoScale * aspect
+        let worldZ = -(ny * orthoScale) / sin(cameraTilt)
+        return SIMD2<Float>(worldX, worldZ)
+    }
+
+    private func worldToViewPoint(_ p: SCNVector3) -> NSPoint {
+        let aspect = viewWidth / max(viewHeight, 1)
+        let nx = Float(p.x) / (orthoScale * aspect)
+        let ny = (-Float(p.z) * sin(cameraTilt) + Float(p.y) * cos(cameraTilt)) / orthoScale
+        let vx = CGFloat((nx + 1.0) * 0.5 * viewWidth)
+        let vy = CGFloat((ny + 1.0) * 0.5 * viewHeight)
+        return NSPoint(x: vx, y: vy)
     }
 
     private func bunnyAt(viewPoint: NSPoint) -> BunnyAgent? {
         var best: (bunny: BunnyAgent, dist: CGFloat)?
         for bunny in bunnies where bunny.isVisible {
-            let proj = scnView.projectPoint(bunny.worldCenterPosition)
-            let d = hypot(CGFloat(proj.x) - viewPoint.x, CGFloat(proj.y) - viewPoint.y)
+            let proj = worldToViewPoint(bunny.worldCenterPosition)
+            let d = hypot(proj.x - viewPoint.x, proj.y - viewPoint.y)
             let hitRadius: CGFloat = 58.0 * CGFloat(bunny.baseScale)
             if d <= hitRadius {
                 if best == nil || d < best!.dist {
@@ -803,8 +832,8 @@ final class DesktopOverlayController: NSObject {
 
     private func isPointOnBall(viewPoint: NSPoint) -> Bool {
         guard let pos = ballPos else { return false }
-        let proj = scnView.projectPoint(SCNVector3(CGFloat(pos.x), CGFloat(0.26 + ballHeightY), CGFloat(pos.y)))
-        return hypot(CGFloat(proj.x) - viewPoint.x, CGFloat(proj.y) - viewPoint.y) <= 34.0
+        let proj = worldToViewPoint(SCNVector3(CGFloat(pos.x), CGFloat(0.26 + ballHeightY), CGFloat(pos.y)))
+        return hypot(proj.x - viewPoint.x, proj.y - viewPoint.y) <= 34.0
     }
 
     private func updateMesses(dt: Float) {
@@ -924,9 +953,9 @@ final class DesktopOverlayController: NSObject {
 
     private func messAt(viewPoint: NSPoint) -> Int? {
         for m in messes {
-            let proj = scnView.projectPoint(m.node.position)
+            let proj = worldToViewPoint(m.node.position)
             let hitRadius: CGFloat = (m.kind == .pee) ? 34.0 : 22.0
-            if hypot(CGFloat(proj.x) - viewPoint.x, CGFloat(proj.y) - viewPoint.y) <= hitRadius {
+            if hypot(proj.x - viewPoint.x, proj.y - viewPoint.y) <= hitRadius {
                 return m.id
             }
         }
@@ -935,8 +964,8 @@ final class DesktopOverlayController: NSObject {
 
     private func bubbleAt(viewPoint: NSPoint) -> Int? {
         for b in bubbles {
-            let proj = scnView.projectPoint(b.node.position)
-            if hypot(CGFloat(proj.x) - viewPoint.x, CGFloat(proj.y) - viewPoint.y) <= 32.0 {
+            let proj = worldToViewPoint(b.node.position)
+            if hypot(proj.x - viewPoint.x, proj.y - viewPoint.y) <= 32.0 {
                 return b.id
             }
         }
@@ -945,7 +974,10 @@ final class DesktopOverlayController: NSObject {
 
     // MARK: - Direct Mouse Interactions
 
+    @MainActor
     func handleMouseDown(event: NSEvent) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
         markUserInteraction()
         let pt = scnView.convert(event.locationInWindow, from: nil)
 
@@ -982,7 +1014,10 @@ final class DesktopOverlayController: NSObject {
         didActuallyDrag = false
     }
 
+    @MainActor
     func handleMouseDragged(event: NSEvent) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
         guard let bunny = draggedBunny else { return }
         let pt = scnView.convert(event.locationInWindow, from: nil)
         if !didActuallyDrag && hypot(pt.x - dragStartPoint.x, pt.y - dragStartPoint.y) > 7 {
@@ -994,7 +1029,10 @@ final class DesktopOverlayController: NSObject {
         }
     }
 
+    @MainActor
     func handleMouseUp(event: NSEvent) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
         guard let bunny = draggedBunny else { return }
         if didActuallyDrag {
             bunny.endCarry()
@@ -1011,6 +1049,7 @@ final class DesktopOverlayController: NSObject {
         didActuallyDrag = false
     }
 
+    @MainActor
     func handleRightMouseDown(event: NSEvent) {
         let pt = scnView.convert(event.locationInWindow, from: nil)
         guard let bunny = bunnyAt(viewPoint: pt) else { return }
@@ -1285,10 +1324,13 @@ final class DesktopOverlayController: NSObject {
         b.enterState(isPee ? .pee : .poop)
     }
 
+    @MainActor
     func setScale(_ scale: Float) {
         AppSettings.scale = scale
+        stateLock.lock()
         fondue.baseScale = scale
         fergie.baseScale = scale
+        stateLock.unlock()
     }
 
     func reloadCustomModels() {

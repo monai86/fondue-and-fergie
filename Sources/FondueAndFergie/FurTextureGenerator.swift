@@ -174,8 +174,60 @@ enum FurTextureGenerator {
         return image
     }
 
-    /// Cute floating text/emoji badge texture (hearts, Zzz, sparkles)
-    static func makeBadgeTexture(text: String, color: NSColor, size: Int = 128) -> NSImage {
+    private static let badgeLock = NSLock()
+    private static var badgeCache: [String: NSImage] = [:]
+
+    /// Pre-warm all badge textures on the main thread so render-thread badge spawns never call NSImage.lockFocus()!
+    static func prewarmBadgeTextures() {
+        let presets: [(String, NSColor)] = [
+            ("♥", NSColor(calibratedRed: 1.0, green: 0.36, blue: 0.56, alpha: 1.0)),
+            ("♥", NSColor(calibratedRed: 1.0, green: 0.45, blue: 0.42, alpha: 1.0)),
+            ("♥", NSColor(calibratedRed: 1.0, green: 0.45, blue: 0.65, alpha: 0.95)),
+            ("♥", NSColor(calibratedRed: 1.0, green: 0.50, blue: 0.68, alpha: 1.0)),
+            ("♥", NSColor(calibratedRed: 1.0, green: 0.50, blue: 0.72, alpha: 1.0)),
+            ("♥", NSColor(calibratedRed: 1.0, green: 0.58, blue: 0.78, alpha: 1.0)),
+            ("♥", NSColor(calibratedRed: 0.42, green: 0.85, blue: 0.62, alpha: 1.0)),
+            ("✨", NSColor(calibratedRed: 1.0, green: 0.82, blue: 0.25, alpha: 1.0)),
+            ("✨", NSColor(calibratedRed: 1.0, green: 0.72, blue: 0.35, alpha: 1.0)),
+            ("✨", NSColor(calibratedRed: 1.0, green: 0.68, blue: 0.78, alpha: 1.0)),
+            ("✨", NSColor(calibratedRed: 1.0, green: 0.58, blue: 0.78, alpha: 1.0)),
+            ("✨", NSColor(calibratedRed: 0.52, green: 0.84, blue: 1.0, alpha: 1.0)),
+            ("✨", NSColor(calibratedRed: 0.45, green: 0.88, blue: 0.72, alpha: 1.0)),
+            ("zZ", NSColor(calibratedRed: 0.56, green: 0.72, blue: 1.0, alpha: 0.95)),
+            ("zZ", NSColor(calibratedRed: 0.62, green: 0.76, blue: 1.0, alpha: 0.90)),
+            ("zZ", NSColor(calibratedRed: 0.66, green: 0.80, blue: 1.0, alpha: 0.85)),
+            ("~", NSColor(calibratedRed: 0.98, green: 0.65, blue: 0.72, alpha: 0.95)),
+            ("!", NSColor(calibratedRed: 1.0, green: 0.45, blue: 0.42, alpha: 1.0)),
+            ("!", NSColor(calibratedRed: 1.0, green: 0.28, blue: 0.45, alpha: 1.0)),
+            ("💢", NSColor(calibratedRed: 1.0, green: 0.42, blue: 0.42, alpha: 1.0)),
+            ("💢", NSColor(calibratedRed: 1.0, green: 0.35, blue: 0.35, alpha: 1.0)),
+            ("💨", NSColor(calibratedRed: 0.72, green: 0.88, blue: 1.0, alpha: 1.0)),
+            ("💨", NSColor(calibratedRed: 0.82, green: 0.78, blue: 0.74, alpha: 0.90)),
+            ("💩", NSColor(calibratedRed: 0.55, green: 0.38, blue: 0.24, alpha: 1.0)),
+            ("💧", NSColor(calibratedRed: 0.98, green: 0.82, blue: 0.28, alpha: 1.0)),
+            ("😳", NSColor(calibratedRed: 1.0, green: 0.65, blue: 0.65, alpha: 1.0)),
+            ("♪", NSColor(calibratedRed: 1.0, green: 0.48, blue: 0.70, alpha: 1.0)),
+            ("💕", NSColor(calibratedRed: 1.0, green: 0.38, blue: 0.58, alpha: 1.0)),
+            ("💕", NSColor(calibratedRed: 1.0, green: 0.42, blue: 0.64, alpha: 1.0)),
+            ("💕", NSColor(calibratedRed: 1.0, green: 0.44, blue: 0.62, alpha: 1.0)),
+            ("💕", NSColor(calibratedRed: 1.0, green: 0.46, blue: 0.68, alpha: 1.0)),
+            ("💦", NSColor(calibratedRed: 1.0, green: 0.44, blue: 0.62, alpha: 1.0))
+        ]
+        for (txt, col) in presets {
+            _ = makeBadgeTexture(text: txt, color: col)
+        }
+    }
+
+    /// Cached cute floating text/emoji badge texture (thread-safe lookup after prewarm)
+    static func makeBadgeTexture(text: String, color: NSColor, size: Int = 96) -> NSImage {
+        let key = "\(text)_\(size)"
+        badgeLock.lock()
+        if let cached = badgeCache[key] {
+            badgeLock.unlock()
+            return cached
+        }
+        badgeLock.unlock()
+
         let image = NSImage(size: NSSize(width: size, height: size))
         image.lockFocus()
         NSColor.clear.setFill()
@@ -184,7 +236,7 @@ enum FurTextureGenerator {
         let font = NSFont.systemFont(ofSize: CGFloat(size) * 0.62, weight: .bold)
         let shadow = NSShadow()
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.28)
-        shadow.shadowBlurRadius = 6
+        shadow.shadowBlurRadius = 5
         shadow.shadowOffset = NSSize(width: 0, height: -2)
 
         let attrs: [NSAttributedString.Key: Any] = [
@@ -200,6 +252,10 @@ enum FurTextureGenerator {
         )
         str.draw(at: drawPoint)
         image.unlockFocus()
+
+        badgeLock.lock()
+        badgeCache[key] = image
+        badgeLock.unlock()
         return image
     }
 }

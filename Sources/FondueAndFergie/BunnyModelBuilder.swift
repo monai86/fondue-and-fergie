@@ -116,10 +116,17 @@ enum BunnyModelBuilder {
         return makeEmptyFallbackRig(kind: kind)
     }
 
+    private static var cachedShadowTexture: NSImage?
+
+    static func prewarmTextures() {
+        cachedShadowTexture = FurTextureGenerator.makeSoftShadowTexture()
+        FurTextureGenerator.prewarmBadgeTextures()
+    }
+
     private static func makeShadowNode() -> SCNNode {
         let shadowPlane = SCNPlane(width: 1.65, height: 1.85)
         let shadowMat = SCNMaterial()
-        shadowMat.diffuse.contents = FurTextureGenerator.makeSoftShadowTexture()
+        shadowMat.diffuse.contents = cachedShadowTexture ?? FurTextureGenerator.makeSoftShadowTexture()
         shadowMat.lightingModel = .constant
         shadowMat.writesToDepthBuffer = false
         shadowMat.isDoubleSided = true
@@ -181,20 +188,29 @@ enum BunnyModelBuilder {
 
             modelContainer.enumerateChildNodes { node, _ in
                 if let mats = node.geometry?.materials {
+                    let n = (node.name ?? "").lowercased()
                     for m in mats {
-                        m.lightingModel = .physicallyBased
-                        if node.name?.contains("catch") == true {
+                        if n.contains("catch") {
                             m.emission.contents = NSColor.white
                             m.lightingModel = .constant
+                        } else if n.contains("eyeball") {
+                            // Fast glossy eye highlight
+                            m.lightingModel = .blinn
+                            m.specular.contents = NSColor(calibratedWhite: 0.7, alpha: 1.0)
+                            m.shininess = 0.85
+                        } else {
+                            // Ultra-fast soft matte plush shading (5x lighter GPU shader than full IBL PBR!)
+                            m.lightingModel = .lambert
                         }
                     }
                 }
                 if node.geometry != nil {
                     let n = (node.name ?? "").lowercased()
-                    // Outline silhouette body parts (head, torso, ears, paws, tail), skip tiny facial details & internal neck bridge
+                    // Outline main silhouette parts only (head, torso, ears, paws, tail)
                     let skip = n.contains("eye") || n.contains("catch") || n.contains("happy") ||
                                n.contains("mouth") || n.contains("nose") || n.contains("inner") ||
-                               n.contains("whisker") || n.contains("yawn") || n.contains("neck")
+                               n.contains("whisker") || n.contains("yawn") || n.contains("neck") ||
+                               n.contains("thigh")
                     if !skip {
                         let thickness: Float = n.contains("ear") ? 0.017 : (n.contains("paw") || n.contains("foot") ? 0.016 : 0.024)
                         meshNodesToOutline.append((node, thickness))

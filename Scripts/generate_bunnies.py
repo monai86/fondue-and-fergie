@@ -82,7 +82,7 @@ def make_principled_material(
     return mat
 
 
-def generate_body_fur_image(is_fondue: bool, width=512, height=512):
+def generate_body_fur_image(is_fondue: bool, width=256, height=256):
     """Lifelike soft fur texture: Fondue's chinchilla agouti grey + speckled belly, Fergie's pure snowy fluff."""
     rng = np.random.default_rng(101 if is_fondue else 202)
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
@@ -139,7 +139,7 @@ def generate_body_fur_image(is_fondue: bool, width=512, height=512):
     return make_image_texture("fondue_body_tex" if is_fondue else "fergie_body_tex", rgba, width, height)
 
 
-def generate_head_face_image(is_fondue: bool, width=1024, height=512):
+def generate_head_face_image(is_fondue: bool, width=512, height=256):
     """Realistic-cute painted face fur texture mapped seamlessly onto the sculpted rabbit head."""
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
     u = xx / width
@@ -227,7 +227,7 @@ def generate_head_face_image(is_fondue: bool, width=1024, height=512):
     return make_image_texture("fondue_head_tex" if is_fondue else "fergie_head_tex", rgba, width, height)
 
 
-def generate_ear_gradient_image(name, root_rgb, tip_rgb, width=256, height=256):
+def generate_ear_gradient_image(name, root_rgb, tip_rgb, width=128, height=128):
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
     v = yy / height
     t = np.clip((v - 0.20) / 0.80, 0.0, 1.0) ** 1.25
@@ -239,7 +239,7 @@ def generate_ear_gradient_image(name, root_rgb, tip_rgb, width=256, height=256):
     return make_image_texture(name, rgba, width, height)
 
 
-def create_sculpted_mesh(name, deform_fn, cuts=6):
+def create_sculpted_mesh(name, deform_fn, cuts=3, subsurf_levels=1):
     mesh = bpy.data.meshes.new(name + "_mesh")
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
@@ -264,8 +264,10 @@ def create_sculpted_mesh(name, deform_fn, cuts=6):
 
     bm.to_mesh(mesh)
     bm.free()
-    add_subsurf(obj, levels=1)
-    set_smooth(obj)
+    if subsurf_levels > 0:
+        add_subsurf(obj, levels=subsurf_levels)
+    else:
+        set_smooth(obj)
     return obj
 
 
@@ -337,7 +339,7 @@ def build_rabbit_head_mesh(name, is_fondue):
 
         return Vector((px, py, pz))
 
-    return create_sculpted_mesh(name, deform, cuts=7)
+    return create_sculpted_mesh(name, deform, cuts=3, subsurf_levels=1)
 
 
 def build_rabbit_body_mesh(name, is_fondue):
@@ -381,7 +383,7 @@ def build_rabbit_body_mesh(name, is_fondue):
 
         return Vector((px, py, pz))
 
-    return create_sculpted_mesh(name, deform, cuts=7)
+    return create_sculpted_mesh(name, deform, cuts=3, subsurf_levels=1)
 
 
 def build_rabbit_ear_mesh(name, length=0.68, width=0.148, thickness=0.056, curve_forward=0.06, is_lop=True):
@@ -392,7 +394,7 @@ def build_rabbit_ear_mesh(name, length=0.68, width=0.148, thickness=0.056, curve
 
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
 
     for v in bm.verts:
         p = v.co.normalized()
@@ -436,7 +438,7 @@ def build_inner_ear_mesh(name, length=0.48, width=0.088, curve_forward=0.05):
 
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
 
     for v in bm.verts:
         p = v.co.normalized()
@@ -474,7 +476,7 @@ def build_paw_mesh(name, radius_x=0.088, radius_y=0.115, radius_z=0.145, is_hind
                 pz = (-0.45 * radius_z - radius_z * 0.75) + (z + 0.45) * radius_z * 0.35
             return Vector((px, py, pz))
 
-    return create_sculpted_mesh(name, deform, cuts=5)
+    return create_sculpted_mesh(name, deform, cuts=2, subsurf_levels=1)
 
 
 def build_fluffy_tail_mesh(name):
@@ -483,15 +485,15 @@ def build_fluffy_tail_mesh(name):
         puff = 1.0 + 0.055 * (math.sin(x * 6.0) * math.cos(z * 6.0))
         return Vector((x * 0.16 * puff, y * 0.19 * puff + 0.10, z * 0.165 * puff + 0.05))
 
-    return create_sculpted_mesh(name, deform, cuts=5)
+    return create_sculpted_mesh(name, deform, cuts=2, subsurf_levels=1)
 
 
 def build_cute_mouth_w(name, mat):
     curve_data = bpy.data.curves.new(name + "_curve", type='CURVE')
     curve_data.dimensions = '3D'
     curve_data.bevel_depth = 0.008
-    curve_data.bevel_resolution = 4
-    curve_data.resolution_u = 12
+    curve_data.bevel_resolution = 2
+    curve_data.resolution_u = 6
 
     for side in (-1.0, 1.0):
         spline = curve_data.splines.new('BEZIER')
@@ -528,8 +530,8 @@ def build_delicate_whiskers(name, mat):
     curve_data = bpy.data.curves.new(name + "_curve", type='CURVE')
     curve_data.dimensions = '3D'
     curve_data.bevel_depth = 0.0026
-    curve_data.bevel_resolution = 3
-    curve_data.resolution_u = 8
+    curve_data.bevel_resolution = 1
+    curve_data.resolution_u = 4
 
     for side in (-1.0, 1.0):
         for idx, (dz, droop, length) in enumerate([(0.015, 0.01, 0.16), (0.0, -0.012, 0.18), (-0.015, -0.028, 0.14)]):
@@ -561,8 +563,8 @@ def build_happy_eye_arc(name, mat):
     curve_data = bpy.data.curves.new(name + "_curve", type='CURVE')
     curve_data.dimensions = '3D'
     curve_data.bevel_depth = 0.012
-    curve_data.bevel_resolution = 4
-    curve_data.resolution_u = 10
+    curve_data.bevel_resolution = 2
+    curve_data.resolution_u = 6
 
     spline = curve_data.splines.new('BEZIER')
     pts = [
@@ -667,7 +669,8 @@ def build_bunny_character(kind: str):
             p.y * 0.27,
             p.z * 0.26,
         )),
-        cuts=5,
+        cuts=2,
+        subsurf_levels=1,
     )
     neck_bridge.location = (0, 0.08, -0.22)
     neck_bridge.data.materials.append(body_mat)
@@ -683,7 +686,8 @@ def build_bunny_character(kind: str):
             p.y * 0.032,
             p.z * 0.034,
         )),
-        cuts=4,
+        cuts=2,
+        subsurf_levels=0,
     )
     nose.data.materials.append(nose_mat)
     nose.parent = nose_pivot
@@ -698,7 +702,8 @@ def build_bunny_character(kind: str):
     yawn_cavity = create_sculpted_mesh(
         "yawn_cavity",
         lambda p: Vector((p.x * 0.052, p.y * 0.034, p.z * 0.068)),
-        cuts=4,
+        cuts=2,
+        subsurf_levels=0,
     )
     yawn_cavity.data.materials.append(yawn_inside_mat)
     yawn_cavity.parent = mouth_yawn
@@ -706,7 +711,8 @@ def build_bunny_character(kind: str):
     yawn_tongue = create_sculpted_mesh(
         "yawn_tongue",
         lambda p: Vector((p.x * 0.034, p.y * 0.026, p.z * 0.024)),
-        cuts=3,
+        cuts=1,
+        subsurf_levels=1,
     )
     yawn_tongue.location = (0, -0.018, -0.030)
     yawn_tongue.data.materials.append(tongue_mat)
