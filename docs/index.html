@@ -2,49 +2,53 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ฟองดู & เฟอกี้ — กระต่าย 3D วิ่งเล่นบนหน้าจอ Mac</title>
-  <meta name="description" content="ดาวน์โหลดแอป ฟองดู & เฟอกี้ (Fondue & Fergie) กระต่าย 3D สุดน่ารัก 2 ตัว วิ่งเล่นทั่วหน้าจอ macOS ลูบหัว โยนแครอท เล่นบอล แต่งตัวได้ ฟรี!" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ฟองดู &amp; เฟอกี้ — กระต่าย 3D วิ่งเล่นบนหน้าจอ Mac</title>
+  <meta name="description" content="ดาวน์โหลดแอป ฟองดู & เฟอกี้ กระต่าย 3D สุดน่ารัก 2 ตัว วิ่งเล่นทั่วหน้าจอ Mac ลูบหัว โยนแครอท เล่นบอล แต่งตัวได้ ฟรี!" />
+  <meta name="theme-color" content="#fffaf4" />
   <link rel="icon" type="image/png" href="assets/app-icon.png" />
+  <link rel="apple-touch-icon" href="assets/app-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #fffaf4;
       --card: #ffffff;
       --ink: #43322c;
       --ink-soft: #755f57;
-      --peach: #ff9eb5;
-      --peach-deep: #f47696;
+      --peach: #ff8eab;
+      --peach-deep: #f46b90;
       --cream: #ffe8d6;
-      --sky: #dff2ff;
-      --mint: #dff7eb;
       --butter: #fff3c4;
       --outline: #4a3832;
-      --shadow: 0 8px 0 rgba(74, 56, 50, 0.14);
+      --shadow: 0 8px 0 rgba(74, 56, 50, 0.13);
       --shadow-hard: 0 5px 0 #4a3832;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--ink);
       background:
-        radial-gradient(circle at 12% 10%, rgba(255, 198, 212, 0.35), transparent 36%),
+        radial-gradient(circle at 12% 8%, rgba(255, 198, 212, 0.38), transparent 36%),
         radial-gradient(circle at 88% 12%, rgba(205, 234, 255, 0.45), transparent 38%),
-        radial-gradient(circle at 50% 92%, rgba(255, 234, 194, 0.4), transparent 44%),
+        radial-gradient(circle at 50% 92%, rgba(255, 234, 194, 0.42), transparent 44%),
         var(--bg);
       min-height: 100vh;
       overflow-x: hidden;
       line-height: 1.65;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     .container {
       max-width: 1080px;
       margin: 0 auto;
-      padding: 24px 20px 80px;
+      padding: clamp(14px, 3vw, 24px) clamp(14px, 3.5vw, 24px) 72px;
     }
 
     /* Top Nav */
@@ -52,13 +56,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 18px;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 2.5px solid var(--outline);
       border-radius: 999px;
       box-shadow: 0 4px 0 rgba(74, 56, 50, 0.12);
-      margin-bottom: 28px;
+      margin-bottom: clamp(20px, 4vw, 32px);
+      position: sticky;
+      top: 12px;
+      z-index: 50;
     }
 
     .brand {
@@ -68,29 +77,32 @@
       text-decoration: none;
       color: var(--ink);
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: clamp(0.95rem, 2.5vw, 1.08rem);
+      white-space: nowrap;
     }
 
     .brand img {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
+      flex-shrink: 0;
     }
 
     .nav-links {
       display: flex;
-      gap: 10px;
+      gap: 6px;
       align-items: center;
     }
 
     .nav-pill {
       text-decoration: none;
       color: var(--ink);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 500;
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
       transition: background 0.18s ease, transform 0.15s ease;
+      white-space: nowrap;
     }
 
     .nav-pill:hover {
@@ -104,6 +116,7 @@
       border: 2px solid var(--outline);
       font-weight: 600;
       box-shadow: 0 3px 0 var(--outline);
+      padding: 7px 15px;
     }
 
     .nav-pill.primary:hover {
@@ -114,15 +127,10 @@
     /* Hero Section */
     .hero {
       display: grid;
-      grid-template-columns: 1.05fr 1.15fr;
-      gap: 28px;
+      grid-template-columns: 1fr 1.15fr;
+      gap: clamp(20px, 4vw, 34px);
       align-items: center;
-      margin-bottom: 52px;
-    }
-
-    @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; }
-      .nav-links .hide-sm { display: none; }
+      margin-bottom: clamp(40px, 7vw, 60px);
     }
 
     .badge-row {
@@ -133,16 +141,15 @@
       border: 2px solid var(--outline);
       border-radius: 999px;
       padding: 5px 14px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      margin-bottom: 16px;
-      box-shadow: 0 3px 0 rgba(74, 56, 50, 0.15);
+      margin-bottom: 14px;
+      box-shadow: 0 3px 0 rgba(74, 56, 50, 0.14);
     }
 
     h1 {
-      font-family: 'Prompt', sans-serif;
-      font-size: clamp(2rem, 4.4vw, 3.1rem);
-      line-height: 1.18;
+      font-size: clamp(1.85rem, 5vw, 3.05rem);
+      line-height: 1.2;
       font-weight: 700;
       margin-bottom: 14px;
       letter-spacing: -0.01em;
@@ -156,9 +163,9 @@
 
     .hero-sub {
       color: var(--ink-soft);
-      font-size: 1.04rem;
-      margin-bottom: 24px;
-      max-width: 470px;
+      font-size: clamp(0.94rem, 2.2vw, 1.04rem);
+      margin-bottom: 22px;
+      max-width: 480px;
     }
 
     .cta-group {
@@ -166,19 +173,21 @@
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .btn-download {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
-      background: linear-gradient(135deg, #ff8eab, #ff7096);
+      min-height: 52px;
+      background: linear-gradient(135deg, #ff8eab, #ff6d94);
       color: #fff;
       text-decoration: none;
       font-weight: 700;
-      font-size: 1.06rem;
-      padding: 15px 26px;
+      font-size: clamp(0.98rem, 2.4vw, 1.06rem);
+      padding: 14px 24px;
       border-radius: 18px;
       border: 2.5px solid var(--outline);
       box-shadow: var(--shadow-hard);
@@ -199,17 +208,21 @@
     .btn-secondary {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+      min-height: 50px;
       background: #fff;
       color: var(--ink);
       text-decoration: none;
+      font-family: 'Prompt', sans-serif;
       font-weight: 600;
-      font-size: 0.96rem;
-      padding: 14px 20px;
+      font-size: 0.94rem;
+      padding: 12px 18px;
       border-radius: 18px;
       border: 2.5px solid var(--outline);
-      box-shadow: 0 4px 0 rgba(74, 56, 50, 0.22);
-      transition: transform 0.15s ease;
+      box-shadow: 0 4px 0 rgba(74, 56, 50, 0.2);
+      transition: transform 0.15s ease, background 0.15s ease;
+      cursor: pointer;
     }
 
     .btn-secondary:hover {
@@ -217,18 +230,46 @@
       transform: translateY(-2px);
     }
 
+    .mobile-hint {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff6e8;
+      border: 2px solid rgba(74, 56, 50, 0.2);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+
+    .mobile-hint.show { display: flex; flex-wrap: wrap; }
+
+    .mini-copy {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--peach);
+      color: #fff;
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+
     .meta-notes {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.84rem;
+      gap: 8px;
+      font-size: 0.82rem;
       color: var(--ink-soft);
     }
 
     .meta-notes span {
-      background: rgba(255, 255, 255, 0.75);
-      border: 1.5px solid rgba(74, 56, 50, 0.18);
-      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1.5px solid rgba(74, 56, 50, 0.16);
+      padding: 5px 11px;
       border-radius: 999px;
     }
 
@@ -237,8 +278,8 @@
       position: relative;
       background: linear-gradient(180deg, #fff5ec 0%, #eef7ff 100%);
       border: 3px solid var(--outline);
-      border-radius: 30px;
-      box-shadow: 0 10px 0 rgba(74, 56, 50, 0.16);
+      border-radius: 28px;
+      box-shadow: 0 10px 0 rgba(74, 56, 50, 0.15);
       overflow: hidden;
     }
 
@@ -246,22 +287,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 16px;
-      background: rgba(255, 255, 255, 0.78);
-      border-bottom: 2px solid rgba(74, 56, 50, 0.12);
-      font-size: 0.84rem;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.82);
+      border-bottom: 2px solid rgba(74, 56, 50, 0.1);
+      font-size: 0.82rem;
       font-weight: 600;
       color: var(--ink-soft);
+    }
+
+    .stage-topbar .hint-text {
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .mac-dots {
       display: flex;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .mac-dots i {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       display: block;
       border: 1.5px solid rgba(74, 56, 50, 0.25);
@@ -276,7 +326,7 @@
       height: 390px;
       position: relative;
       cursor: grab;
-      touch-action: none;
+      touch-action: pan-y;
     }
 
     #three-stage:active { cursor: grabbing; }
@@ -290,8 +340,11 @@
       justify-content: center;
       gap: 10px;
       font-weight: 600;
+      font-size: 0.92rem;
       color: var(--ink-soft);
       pointer-events: none;
+      text-align: center;
+      padding: 16px;
       transition: opacity 0.35s ease;
     }
 
@@ -314,8 +367,8 @@
       flex-wrap: wrap;
       gap: 8px;
       justify-content: center;
-      padding: 12px 14px 16px;
-      background: rgba(255, 255, 255, 0.85);
+      padding: 12px 12px 15px;
+      background: rgba(255, 255, 255, 0.88);
       border-top: 2px solid rgba(74, 56, 50, 0.1);
     }
 
@@ -323,13 +376,14 @@
       font-family: 'Prompt', sans-serif;
       font-size: 0.84rem;
       font-weight: 600;
+      min-height: 38px;
       color: var(--ink);
       background: #fff;
       border: 2px solid var(--outline);
       border-radius: 999px;
       padding: 7px 14px;
       cursor: pointer;
-      box-shadow: 0 3px 0 rgba(74, 56, 50, 0.2);
+      box-shadow: 0 3px 0 rgba(74, 56, 50, 0.18);
       transition: transform 0.12s ease, background 0.15s ease;
     }
 
@@ -338,85 +392,72 @@
       transform: translateY(-2px);
     }
 
-    .toy-btn:active {
-      transform: translateY(1px);
-    }
+    .toy-btn:active { transform: translateY(1px); }
 
     /* Section headers */
     .section-title {
       text-align: center;
-      font-size: 1.7rem;
+      font-size: clamp(1.38rem, 3.6vw, 1.75rem);
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .section-sub {
       text-align: center;
       color: var(--ink-soft);
-      margin-bottom: 26px;
-      font-size: 0.98rem;
+      margin-bottom: clamp(18px, 3.5vw, 28px);
+      font-size: clamp(0.88rem, 2.2vw, 0.98rem);
     }
 
     /* Bunny Bio Cards */
     .bunnies-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-      margin-bottom: 52px;
-    }
-
-    @media (max-width: 700px) {
-      .bunnies-grid { grid-template-columns: 1fr; }
+      gap: 18px;
+      margin-bottom: clamp(40px, 6vw, 56px);
     }
 
     .bunny-card {
       background: var(--card);
       border: 2.5px solid var(--outline);
-      border-radius: 26px;
-      padding: 24px;
+      border-radius: 24px;
+      padding: 22px;
       box-shadow: var(--shadow);
       display: flex;
-      gap: 18px;
+      gap: 16px;
       align-items: center;
     }
 
     .bunny-avatar {
-      width: 72px;
-      height: 72px;
-      border-radius: 22px;
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
       border: 2.5px solid var(--outline);
       display: grid;
       place-items: center;
-      font-size: 2.2rem;
+      font-size: 2rem;
       flex-shrink: 0;
     }
 
     .bunny-card.fondue .bunny-avatar { background: #e5e4ea; }
     .bunny-card.fergie .bunny-avatar { background: #fff0e4; }
 
-    .bunny-card h3 { font-size: 1.2rem; margin-bottom: 4px; }
-    .bunny-card p { font-size: 0.92rem; color: var(--ink-soft); }
+    .bunny-card h3 { font-size: 1.15rem; margin-bottom: 4px; }
+    .bunny-card p { font-size: 0.9rem; color: var(--ink-soft); }
 
     /* Features Grid */
     .features-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      margin-bottom: 56px;
-    }
-
-    @media (max-width: 820px) {
-      .features-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 540px) {
-      .features-grid { grid-template-columns: 1fr; }
+      gap: 16px;
+      margin-bottom: clamp(40px, 6vw, 56px);
     }
 
     .feat-card {
       background: var(--card);
       border: 2.5px solid var(--outline);
       border-radius: 24px;
-      padding: 22px;
+      padding: 20px;
       box-shadow: var(--shadow);
       transition: transform 0.16s ease;
     }
@@ -424,13 +465,13 @@
     .feat-card:hover { transform: translateY(-4px); }
 
     .feat-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 16px;
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
       border: 2px solid var(--outline);
       display: grid;
       place-items: center;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       margin-bottom: 12px;
     }
 
@@ -441,35 +482,31 @@
     .feat-card:nth-child(5) .feat-icon { background: #efe4ff; }
     .feat-card:nth-child(6) .feat-icon { background: #ffe8d6; }
 
-    .feat-card h3 { font-size: 1.05rem; margin-bottom: 6px; }
-    .feat-card p { font-size: 0.89rem; color: var(--ink-soft); }
+    .feat-card h3 { font-size: 1.03rem; margin-bottom: 6px; }
+    .feat-card p { font-size: 0.88rem; color: var(--ink-soft); }
 
     /* Install Guide Box */
     .install-box {
       background: var(--card);
       border: 2.5px solid var(--outline);
-      border-radius: 28px;
-      padding: 28px;
+      border-radius: 26px;
+      padding: clamp(20px, 4vw, 30px);
       box-shadow: var(--shadow);
-      margin-bottom: 42px;
+      margin-bottom: 36px;
     }
 
     .steps {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin: 20px 0;
-    }
-
-    @media (max-width: 760px) {
-      .steps { grid-template-columns: 1fr; }
+      gap: 14px;
+      margin: 18px 0 8px;
     }
 
     .step {
       background: #fffaf5;
-      border: 2px dashed rgba(74, 56, 50, 0.25);
-      border-radius: 20px;
-      padding: 18px;
+      border: 2px dashed rgba(74, 56, 50, 0.24);
+      border-radius: 18px;
+      padding: 16px;
     }
 
     .step-num {
@@ -485,47 +522,88 @@
       margin-bottom: 8px;
     }
 
-    .step h4 { font-size: 0.98rem; margin-bottom: 4px; }
-    .step p { font-size: 0.86rem; color: var(--ink-soft); }
+    .step h4 { font-size: 0.96rem; margin-bottom: 4px; }
+    .step p { font-size: 0.85rem; color: var(--ink-soft); }
 
-    .cmd-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: #332724;
-      color: #ffe9d6;
+    .help-tip {
+      margin-top: 14px;
+      background: #fff7ed;
+      border: 1.5px solid rgba(74, 56, 50, 0.16);
+      border-radius: 16px;
       padding: 12px 16px;
-      border-radius: 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.86rem;
-      margin-top: 12px;
-      overflow-x: auto;
+      color: var(--ink-soft);
     }
 
-    .copy-btn {
-      font-family: 'Prompt', sans-serif;
-      background: var(--peach);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-weight: 600;
-      font-size: 0.8rem;
+    .help-tip summary {
       cursor: pointer;
-      flex-shrink: 0;
+      font-weight: 600;
+      color: var(--ink);
     }
 
-    .copy-btn:hover { background: var(--peach-deep); }
+    .help-tip p {
+      margin-top: 8px;
+    }
 
     footer {
       text-align: center;
       color: var(--ink-soft);
-      font-size: 0.88rem;
-      margin-top: 24px;
+      font-size: 0.86rem;
+      margin-top: 18px;
+      padding: 0 12px;
     }
 
-    footer a { color: var(--ink); font-weight: 600; }
+    /* Tablet (<= 960px) */
+    @media (max-width: 960px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .hero-copy {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .hero-sub { max-width: 560px; }
+      .cta-group, .meta-notes { justify-content: center; }
+      #three-stage { height: 350px; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Mobile (<= 640px) */
+    @media (max-width: 640px) {
+      nav { padding: 8px 12px; top: 8px; }
+      .nav-links .hide-sm { display: none; }
+      .nav-pill.primary { font-size: 0.82rem; padding: 6px 12px; }
+
+      /* Put interactive 3D bunnies first on phones so it feels alive immediately! */
+      .stage-card { order: -1; border-radius: 24px; }
+      #three-stage { height: 295px; }
+      .stage-topbar { font-size: 0.76rem; padding: 9px 12px; }
+
+      .stage-controls { gap: 6px; padding: 10px 10px 12px; }
+      .toy-btn { font-size: 0.78rem; padding: 6px 11px; min-height: 36px; }
+
+      .cta-group { width: 100%; flex-direction: column; }
+      .btn-download, .btn-secondary { width: 100%; }
+
+      .bunnies-grid { grid-template-columns: 1fr; gap: 14px; }
+      .bunny-card { padding: 18px; align-items: flex-start; }
+      .bunny-avatar { width: 58px; height: 58px; font-size: 1.75rem; border-radius: 16px; }
+
+      .features-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feat-card { padding: 18px; }
+
+      .steps { grid-template-columns: 1fr; gap: 12px; }
+    }
+
+    /* Very small phones (<= 380px) */
+    @media (max-width: 380px) {
+      .brand span { font-size: 0.9rem; }
+      #three-stage { height: 265px; }
+      .bunny-card { flex-direction: column; text-align: center; align-items: center; }
+    }
   </style>
 </head>
 <body>
@@ -533,7 +611,7 @@
     <nav>
       <a class="brand" href="#">
         <img src="assets/app-icon.png" alt="Fondue & Fergie Icon" />
-        <span>ฟองดู & เฟอกี้</span>
+        <span>ฟองดู &amp; เฟอกี้</span>
       </a>
       <div class="nav-links">
         <a class="nav-pill hide-sm" href="#bunnies">รู้จักน้อง</a>
@@ -547,16 +625,16 @@
 
     <!-- HERO -->
     <section class="hero">
-      <div>
-        <div class="badge-row">✨ macOS Native 3D Desktop Pet · v1.0.0</div>
+      <div class="hero-copy">
+        <div class="badge-row">✨ สัตว์เลี้ยง 3D สำหรับ Mac · ฟรี</div>
         <h1>
           พากระต่าย 3D สองแสบ<br />
           <span class="highlight">ฟองดู &amp; เฟอกี้</span><br />
           มาวิ่งเล่นบนจอ Mac!
         </h1>
         <p class="hero-sub">
-          แอปสัตว์เลี้ยง 3D สุดเบากินแบตน้อย เปิดไว้บนหน้าจอ Mac ได้ทั้งวันโดยคลิกทะลุทำงานปกติ
-          ลูบหัว ให้อาหาร โยนลูกบอล เป่าฟองสบู่ แต่งตัว และดูน้องนอนแผ่-บิดขี้เกียจ-หาว-ทุบเท้าได้เหมือนเลี้ยงกระต่ายจริงๆ!
+          น้องกระต่าย 3D สุดน่ารักที่วิ่งเล่นทั่วหน้าจอ Mac ได้ทั้งวันโดยไม่บังการทำงาน
+          ลูบหัว ให้อาหาร โยนลูกบอล เป่าฟองสบู่ แต่งตัว และดูน้องนอนแผ่ บิดขี้เกียจ หาว ทุบเท้า ได้เหมือนเลี้ยงกระต่ายจริงๆ!
         </p>
 
         <div class="cta-group">
@@ -565,23 +643,23 @@
             href="https://github.com/monai86/fondue-and-fergie/releases/latest/download/FondueAndFergie-v1.0.0.dmg"
           >
             <span>🐰</span>
-            <span>ดาวน์โหลดสำหรับ macOS (.dmg)</span>
+            <span>ดาวน์โหลดสำหรับ Mac (.dmg)</span>
           </a>
-          <a
-            class="btn-secondary"
-            href="https://github.com/monai86/fondue-and-fergie"
-            target="_blank"
-            rel="noopener"
-          >
-            ⭐ ดูโค้ดบน GitHub
+          <a class="btn-secondary" href="#install">
+            📖 ดูวิธีติดตั้งง่ายๆ
           </a>
         </div>
 
+        <div class="mobile-hint" id="mobile-hint">
+          <span>📱 เปิดจากมือถือ/แท็บเล็ตอยู่ — ส่งลิงก์นี้ไปเปิดบน Mac เพื่อติดตั้งได้เลย!</span>
+          <button class="mini-copy" id="copy-link-btn">🔗 คัดลอกลิงก์</button>
+        </div>
+
         <div class="meta-notes">
-          <span>💻 macOS 13+ (Apple Silicon)</span>
+          <span>💻 macOS 13 ขึ้นไป</span>
           <span>⚡ ลื่น 60 FPS ตลอดเวลา</span>
           <span>🚀 ตั้งเปิดพร้อมเครื่องได้</span>
-          <span>🎨 รองรับโมเดล .usdz เอง</span>
+          <span>🎀 แต่งตัวใส่พร็อพน่ารักๆ</span>
         </div>
       </div>
 
@@ -589,8 +667,8 @@
       <div class="stage-card">
         <div class="stage-topbar">
           <div class="mac-dots"><i></i><i></i><i></i></div>
-          <span>ลองเล่นกับฟองดู &amp; เฟอกี้ 3D ได้เลย! (ลากหมุนดูได้ 360°)</span>
-          <span>🐰 3D</span>
+          <span class="hint-text">ลองเล่นกับน้อง 3D ได้เลย! (แตะหรือลากหมุนดูได้)</span>
+          <span>🐰</span>
         </div>
 
         <div id="three-stage">
@@ -613,7 +691,7 @@
     <!-- MEET THE BUNNIES -->
     <section id="bunnies">
       <h2 class="section-title">รู้จักสองแสบประจำหน้าจอ 🐾</h2>
-      <p class="section-sub">ปั้น 3D จากกระต่ายจริงทั้ง 2 ตัว เก็บรายละเอียดหู สีขน และนิสัยซนๆ ครบ!</p>
+      <p class="section-sub">ออกแบบจากกระต่ายจริงทั้ง 2 ตัว เก็บรายละเอียดหู สีขน และนิสัยซนๆ ครบ!</p>
 
       <div class="bunnies-grid">
         <div class="bunny-card fondue">
@@ -636,7 +714,7 @@
 
     <!-- FEATURES -->
     <section id="features">
-      <h2 class="section-title">ทำอะไรกับน้องได้บ้าง? ✨</h2>
+      <h2 class="section-title">เล่นอะไรกับน้องได้บ้าง? ✨</h2>
       <p class="section-sub">พฤติกรรมกระต่ายจริงกว่า 20 ท่าทาง พร้อมของเล่นและระบบดูแลครบครัน</p>
 
       <div class="features-grid">
@@ -653,63 +731,61 @@
         <div class="feat-card">
           <div class="feat-icon">💤</div>
           <h3>นิสัยกระต่ายจริง</h3>
-          <p>ปล่อยทิ้งไว้น้องจะนอนแผ่ตะแคง (Flop), ยืดขาหลัง (Sploot), บิดขี้เกียจ, อ้าปากหาว, จามฮัดชิ้ว, ทุบเท้าตึง!! และขุดพื้น</p>
+          <p>ปล่อยทิ้งไว้น้องจะนอนแผ่ตะแคง, ยืดขาหลัง, บิดขี้เกียจ, อ้าปากหาว, จามฮัดชิ้ว, ทุบเท้าตึง!! และขุดพื้นดุ๊กดิ๊ก</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon">🧹</div>
           <h3>อึ-ฉี่ &amp; ทำความสะอาด</h3>
-          <p>น้องมีแอบหย่อนเม็ดโกโก้ครั้นช์กับฉี่บนจอ คลิกเก็บกวาดได้ทันทีพร้อมวิ้งๆ น้องจะหันมาส่งหัวใจขอบคุณ (และมีโหมดแปรงขนด้วย!)</p>
+          <p>น้องมีแอบหย่อนเม็ดกลมๆ กับฉี่บนจอ คลิกเก็บกวาดได้ทันทีพร้อมวิ้งๆ น้องจะหันมาส่งหัวใจขอบคุณ และมีโหมดแปรงขนน้องด้วย!</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon">💞</div>
           <h3>น้องเล่นกันเอง 2 ตัว</h3>
-          <p>คลอเคลียเลียหัวให้กัน ดมจมูกทักทาย วิ่งไล่จับ และอาการติดสัตว์วิ่งวน-ขี่หลัง พร้อมระบบกันชน 2 จุดไม่ให้โมเดลซ้อนกัน</p>
+          <p>คลอเคลียเลียหัวให้กัน ดมจมูกทักทาย วิ่งไล่จับ และอาการติดสัตว์วิ่งวน-ขี่หลัง ดูเพลินทั้งวันไม่มีเหงา</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon">⚡</div>
           <h3>ลื่น 60 FPS &amp; จำค่า</h3>
-          <p>แอนิเมชันลื่นไหล 60 FPS ตลอดเวลา พักจออัตโนมัติเมื่อเปิดแอปเต็มจอหรือจอดับ จำขนาด/พร็อพ/ตำแหน่ง และตั้งเปิดพร้อมเครื่อง Mac ได้ในคลิกเดียว</p>
+          <p>ภาพลื่นไหลตลอดเวลา ซ่อนอัตโนมัติเมื่อเปิดแอปเต็มจอหรือพักจอ จำขนาด พร็อพ และตำแหน่งไว้ครบ พร้อมปุ่มเปิดอัตโนมัติตอนเปิดเครื่อง Mac</p>
         </div>
       </div>
     </section>
 
     <!-- INSTALL GUIDE -->
     <section id="install" class="install-box">
-      <h2 class="section-title" style="text-align:left; font-size:1.45rem;">วิธีติดตั้งบน Mac (ง่ายมาก 3 ขั้นตอน) 💻</h2>
-      <p style="color: var(--ink-soft); font-size: 0.93rem;">
-        เนื่องจากเป็นแอปแจกฟรีไม่ได้ลงทะเบียน Apple Developer (ปีละ $99) การเปิดครั้งแรก macOS อาจแจ้งเตือนความปลอดภัย ทำตามขั้นตอนด้านล่างครั้งเดียวจบครับ:
+      <h2 class="section-title" style="text-align:left;">วิธีติดตั้งบน Mac (ง่ายมาก 3 ขั้นตอน) 💻</h2>
+      <p style="color: var(--ink-soft); font-size: 0.92rem;">
+        โหลดฟรี ไฟล์เล็กแค่ 3 MB ติดตั้งเสร็จพร้อมเล่นภายใน 1 นาทีครับ:
       </p>
 
       <div class="steps">
         <div class="step">
           <div class="step-num">1</div>
-          <h4>ดาวน์โหลด &amp; เปิด .dmg</h4>
-          <p>ดับเบิลคลิกไฟล์ <code>FondueAndFergie-v1.0.0.dmg</code> แล้วลาก <strong>FondueAndFergie.app</strong> ไปวางในโฟลเดอร์ <strong>Applications</strong></p>
+          <h4>ดาวน์โหลด &amp; เปิดไฟล์</h4>
+          <p>กดปุ่มดาวน์โหลดด้านบน ดับเบิลคลิกไฟล์ <strong>FondueAndFergie-v1.0.0.dmg</strong> แล้วลากไอคอนน้องไปวางในโฟลเดอร์ <strong>Applications</strong></p>
         </div>
         <div class="step">
           <div class="step-num">2</div>
           <h4>อนุญาตเปิดครั้งแรก</h4>
-          <p>ถ้า macOS แจ้งเตือน ให้เปิด <strong>System Settings → Privacy &amp; Security</strong> เลื่อนลงล่างแล้วกด <strong>Open Anyway</strong> (หรือรันคำสั่งด้านล่าง)</p>
+          <p>หาก Mac แจ้งเตือนความปลอดภัยครั้งแรก ให้เข้าไปที่ <strong>System Settings → Privacy &amp; Security</strong> เลื่อนลงล่างแล้วกด <strong>Open Anyway</strong></p>
         </div>
         <div class="step">
           <div class="step-num">3</div>
           <h4>เล่นกับน้องได้เลย!</h4>
-          <p>น้องจะกระโดดออกมาบนหน้าจอทันที ควบคุมทั้งหมดได้จากไอคอน 🐰 บน <strong>Menu Bar</strong> ด้านบน หรือคลิกขวาที่ตัวน้อง</p>
+          <p>น้องจะกระโดดออกมาวิ่งบนหน้าจอทันที สั่งให้อาหาร โยนของเล่น หรือแต่งตัวได้จากไอคอน 🐰 บนแถบด้านบน หรือคลิกขวาที่ตัวน้อง</p>
         </div>
       </div>
 
-      <p style="font-size: 0.86rem; color: var(--ink-soft);">
-        ทางลัดผ่าน Terminal (ถ้า macOS บล็อกการเปิดครั้งแรก):
-      </p>
-      <div class="cmd-box">
-        <code id="xattr-cmd">xattr -cr /Applications/FondueAndFergie.app && open /Applications/FondueAndFergie.app</code>
-        <button class="copy-btn" id="copy-btn">คัดลอก</button>
-      </div>
+      <details class="help-tip">
+        <summary>💡 ทิปส์เล็กๆ: อยากให้น้องเปิดเองทุกครั้งที่เปิด Mac</summary>
+        <p>
+          หลังจากย้ายแอปเข้าโฟลเดอร์ <strong>Applications</strong> แล้ว เปิดแอปขึ้นมา จากนั้นคลิกที่ไอคอน <strong>🐰</strong> บนแถบด้านบนของจอ Mac แล้วกดติ๊ก <strong>🚀 เปิดอัตโนมัติตอนเปิดเครื่อง Mac</strong> ได้เลยครับ!
+        </p>
+      </details>
     </section>
 
     <footer>
-      ทำด้วย ❤️ เพื่อ <strong>ฟองดู &amp; เฟอกี้</strong> · Native macOS Swift + SceneKit + Blender ·
-      <a href="https://github.com/monai86/fondue-and-fergie" target="_blank" rel="noopener">GitHub Repository</a>
+      ทำด้วย ❤️ เพื่อ <strong>ฟองดู &amp; เฟอกี้</strong> — กระต่าย 3D ประจำหน้าจอ Mac 🐰
     </footer>
   </div>
 
@@ -727,30 +803,59 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+    // Show helpful hint if opened on phone or tablet
+    const isMobileOrTablet = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isMobileOrTablet) {
+      document.getElementById('mobile-hint').classList.add('show');
+    }
+
+    document.getElementById('copy-link-btn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const btn = document.getElementById('copy-link-btn');
+        btn.textContent = 'คัดลอกแล้ว ✓';
+        setTimeout(() => (btn.textContent = '🔗 คัดลอกลิงก์'), 1800);
+      } catch {}
+    });
+
     const container = document.getElementById('three-stage');
     const loaderEl = document.getElementById('loader');
 
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.1, 100);
-    camera.position.set(0, 1.85, 4.35);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    function updateCameraFraming() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const aspect = w / Math.max(h, 1);
+      camera.aspect = aspect;
+      // Pull camera back slightly on narrow portrait phones so both bunnies stay 100% inside view!
+      const baseZ = aspect < 1.0 ? 5.3 : (aspect < 1.3 ? 4.75 : 4.25);
+      const baseY = aspect < 1.0 ? 2.05 : 1.85;
+      camera.position.set(0, baseY, baseZ);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
     container.appendChild(renderer.domElement);
+    updateCameraFraming();
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 2.6;
-    controls.maxDistance = 6.2;
+    controls.enableZoom = !isMobileOrTablet; // Keep page pinch/scroll smooth on mobile & tablet
+    controls.minDistance = 2.8;
+    controls.maxDistance = 6.5;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.target.set(0, 0.55, 0);
+    controls.target.set(0, 0.52, 0);
 
     // Cozy studio lighting
     scene.add(new THREE.HemisphereLight(0xfffaf4, 0xdce7f5, 1.35));
@@ -770,24 +875,23 @@
     // Floating cozy pastel meadow island
     const islandGroup = new THREE.Group();
     const topDisk = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.95, 1.82, 0.22, 48),
+      new THREE.CylinderGeometry(1.92, 1.80, 0.22, 48),
       new THREE.MeshStandardMaterial({ color: 0xcfecc6, roughness: 0.9 })
     );
     topDisk.position.y = -0.11;
     islandGroup.add(topDisk);
 
     const bottomBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.80, 1.45, 0.26, 48),
+      new THREE.CylinderGeometry(1.78, 1.44, 0.26, 48),
       new THREE.MeshStandardMaterial({ color: 0xf4d8c4, roughness: 0.95 })
     );
     bottomBase.position.y = -0.34;
     islandGroup.add(bottomBase);
 
-    // Tiny decorative meadow flowers around the island edge
     const flowerColors = [0xffa3be, 0xffe07d, 0xffffff, 0xb8e0ff];
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + 0.2;
-      const r = 1.45 + (i % 2) * 0.26;
+      const r = 1.44 + (i % 2) * 0.24;
       const f = new THREE.Mesh(
         new THREE.SphereGeometry(0.055, 12, 12),
         new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length], roughness: 0.7 })
@@ -798,7 +902,6 @@
     }
     scene.add(islandGroup);
 
-    // Soft contact shadows under bunnies
     function makeShadowDisc() {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
@@ -811,7 +914,7 @@
       ctx.fillRect(0, 0, 128, 128);
       const tex = new THREE.CanvasTexture(c);
       const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.4, 1.55),
+        new THREE.PlaneGeometry(1.38, 1.52),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
       );
       mesh.rotation.x = -Math.PI / 2;
@@ -819,7 +922,6 @@
       return mesh;
     }
 
-    // Add inverted-hull toon outline matching our macOS app!
     function addToonOutlines(rootObj, colorHex) {
       const targets = [];
       rootObj.traverse((node) => {
@@ -842,10 +944,7 @@
       });
 
       for (const { node, thick } of targets) {
-        const outlineMat = new THREE.MeshBasicMaterial({
-          color: colorHex,
-          side: THREE.BackSide
-        });
+        const outlineMat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.BackSide });
         outlineMat.onBeforeCompile = (shader) => {
           shader.vertexShader = shader.vertexShader.replace(
             '#include <begin_vertex>',
@@ -859,14 +958,12 @@
       }
     }
 
-    // Cute 3D accessories for the web preview!
     function buildWebHat(type) {
       const g = new THREE.Group();
       if (type === 'crown') {
         g.position.set(0, 0.36, 0.04);
         const gold = new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.35, roughness: 0.3 });
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.08, 16), gold);
-        g.add(base);
+        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.08, 16), gold));
         for (let i = 0; i < 5; i++) {
           const a = (i / 5) * Math.PI * 2;
           const cone = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.12, 8), gold);
@@ -901,7 +998,6 @@
       return g;
     }
 
-    // 3D Carrot for the web playground!
     const carrotGroup = new THREE.Group();
     const carrotBody = new THREE.Mesh(
       new THREE.ConeGeometry(0.12, 0.50, 16),
@@ -946,9 +1042,8 @@
 
           const bodyWrap = new THREE.Group();
           const model = gltf.scene;
-          // Blender GLB with export_yup=True has forward along -Z -> rotate Y by PI so forward is +Z!
           model.rotation.y = Math.PI;
-          model.scale.setScalar(1.08);
+          model.scale.setScalar(1.06);
           addToonOutlines(model, outlineColor);
           bodyWrap.add(model);
           holder.add(bodyWrap);
@@ -976,14 +1071,13 @@
     }
 
     Promise.all([
-      loadBunny('assets/fondue.glb', 'fondue', -0.78, 0.28, 0x35313a),
-      loadBunny('assets/fergie.glb', 'fergie', 0.78, -0.28, 0x574238)
+      loadBunny('assets/fondue.glb', 'fondue', -0.74, 0.28, 0x35313a),
+      loadBunny('assets/fergie.glb', 'fergie', 0.74, -0.28, 0x574238)
     ]).then(() => {
       loaderEl.style.opacity = '0';
       setTimeout(() => loaderEl.remove(), 350);
-    }).catch((err) => {
-      console.error(err);
-      loaderEl.innerHTML = '<span>โหลดโมเดล 3D ไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้งนะครับ 🐰</span>';
+    }).catch(() => {
+      loaderEl.innerHTML = '<span>กำลังเรียกน้องอีกรอบ ลองรีเฟรชหน้านี้ดูนะครับ 🐰</span>';
     });
 
     function setEyesClosed(b, closed) {
@@ -1001,7 +1095,6 @@
       }
     }
 
-    // Playground button interactions
     document.getElementById('btn-pet').addEventListener('click', () => {
       setModeForAll('pet', 2.4);
       spawnFloatingEmoji('❤️', 35, 38);
@@ -1037,7 +1130,6 @@
       spawnFloatingEmoji(t === 'crown' ? '👑' : t === 'bow' ? '🎀' : t === 'sunglasses' ? '🕶️' : '✨', 50, 32);
     });
 
-    // Click directly on canvas -> joyful hop!
     let pointerDownPos = null;
     renderer.domElement.addEventListener('pointerdown', (e) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
@@ -1045,31 +1137,21 @@
     renderer.domElement.addEventListener('pointerup', (e) => {
       if (!pointerDownPos) return;
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist < 6) {
+      if (dist < 8) {
         setModeForAll('binky', 0.95);
         spawnFloatingEmoji('❤️', 50, 38);
       }
     });
 
-    // Copy terminal command button
-    document.getElementById('copy-btn').addEventListener('click', async () => {
-      const cmd = document.getElementById('xattr-cmd').textContent;
-      try {
-        await navigator.clipboard.writeText(cmd);
-        const btn = document.getElementById('copy-btn');
-        btn.textContent = 'คัดลอกแล้ว ✓';
-        setTimeout(() => (btn.textContent = 'คัดลอก'), 1800);
-      } catch {}
-    });
-
-    // Animation loop
+    // Animation loop (pauses cleanly when tab is hidden)
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
+      if (document.hidden) return;
       const dt = Math.min(0.05, clock.getDelta());
       const t = clock.elapsedTime;
 
-      islandGroup.position.y = Math.sin(t * 1.3) * 0.035;
+      islandGroup.position.y = Math.sin(t * 1.3) * 0.032;
 
       for (const b of bunnies) {
         if (b.timer > 0) {
@@ -1091,11 +1173,9 @@
         let closed = false;
 
         if (b.mode === 'idle') {
-          const breath = Math.sin(p * 2.6) * 0.025;
+          const breath = Math.sin(p * 2.6) * 0.024;
           sx = 1 + breath; sy = 1 - breath * 0.5; sz = 1 + breath;
-          // Cute periodic blink
-          const blinkCycle = (p % 4.2);
-          closed = blinkCycle > 4.06;
+          closed = (p % 4.2) > 4.06;
           if (b.head) b.head.rotation.set(0, Math.sin(p * 0.9) * 0.14, Math.sin(p * 1.1) * 0.06);
         } else if (b.mode === 'pet') {
           targetYaw = 0;
@@ -1104,12 +1184,12 @@
           if (b.head) b.head.rotation.set(-0.18, 0, Math.sin(t * 5.0) * 0.12);
         } else if (b.mode === 'binky') {
           const prog = 1 - Math.max(0, b.timer / 1.0);
-          targetY += Math.sin(prog * Math.PI) * 1.05;
+          targetY += Math.sin(prog * Math.PI) * 1.02;
           targetSpin = prog * Math.PI * 2;
           sx = 0.94; sy = 1.12; sz = 1.04;
         } else if (b.mode === 'eat') {
-          targetX = b.kind === 'fondue' ? -0.58 : 0.58;
-          targetZ = 0.35;
+          targetX = b.kind === 'fondue' ? -0.56 : 0.56;
+          targetZ = 0.34;
           targetYaw = b.kind === 'fondue' ? 0.75 : -0.75;
           if (b.head) b.head.rotation.set(0.28 + Math.abs(Math.sin(t * 11)) * 0.15, 0, 0);
         } else if (b.mode === 'flop') {
@@ -1120,7 +1200,6 @@
           if (b.head) b.head.rotation.set(0.1, 0, -side * 0.22);
         }
 
-        // Smooth interpolation
         b.holder.position.x += (targetX - b.holder.position.x) * Math.min(1, dt * 6);
         b.holder.position.z += (targetZ - b.holder.position.z) * Math.min(1, dt * 6);
         b.holder.rotation.y += (targetYaw - b.holder.rotation.y) * Math.min(1, dt * 7);
@@ -1145,10 +1224,10 @@
     }
     animate();
 
+    let resizeTimer;
     window.addEventListener('resize', () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(updateCameraFraming, 60);
     });
   </script>
 </body>
